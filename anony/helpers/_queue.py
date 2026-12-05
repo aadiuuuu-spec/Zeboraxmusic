@@ -4,6 +4,7 @@
 
 
 from collections import defaultdict, deque
+from random import shuffle
 from typing import Union
 
 from ._dataclass import Media, Track
@@ -78,6 +79,29 @@ class Queue:
     def recent_ids(self, chat_id: int) -> set[str]:
         """Return IDs from the recent-play history (last 50 tracks)."""
         return set(self.played[chat_id])
+
+    def shuffle_upcoming(self, chat_id: int) -> int:
+        """Shuffle upcoming tracks while keeping the currently playing track first."""
+        items = self.queues[chat_id]
+        if len(items) < 3:
+            return 0
+        upcoming = list(items)[1:]
+        shuffle(upcoming)
+        items.clear()
+        items.extend([self.get_current(chat_id)] if self.get_current(chat_id) else [])
+        items.extend(upcoming)
+        return len(upcoming)
+
+    def clear_upcoming(self, chat_id: int) -> int:
+        """Remove queued tracks but keep the currently playing track untouched."""
+        items = self.queues[chat_id]
+        if len(items) <= 1:
+            return 0
+        current = items[0]
+        removed = len(items) - 1
+        items.clear()
+        items.append(current)
+        return removed
 
     def clear(self, chat_id: int) -> None:
         """Clear the queue and its recent-play history."""
