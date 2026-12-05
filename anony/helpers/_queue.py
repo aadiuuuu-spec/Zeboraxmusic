@@ -85,10 +85,11 @@ class Queue:
         items = self.queues[chat_id]
         if len(items) < 3:
             return 0
+        current = items[0]
         upcoming = list(items)[1:]
         shuffle(upcoming)
         items.clear()
-        items.extend([self.get_current(chat_id)] if self.get_current(chat_id) else [])
+        items.append(current)
         items.extend(upcoming)
         return len(upcoming)
 
