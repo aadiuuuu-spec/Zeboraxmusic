@@ -202,6 +202,39 @@ class Inline:
             ]
         )
 
+    def join_request_markup(self) -> types.InlineKeyboardMarkup:
+        """Premium actions shown in the private join-request confirmation."""
+        return self.ikm(
+            [
+                [
+                    self.ikb(
+                        text="♫ 𝖮ᴘᴇɴ 𝖬ᴜsɪᴄ 𝖠ᴘᴘ",
+                        web_app=types.WebAppInfo(url=config.MUSIC_APP_URL),
+                        style=enums.ButtonStyle.SUCCESS,
+                    )
+                ],
+                [
+                    self.ikb(
+                        text="➕ 𝖠ᴅᴅ 𝖹ᴇʙᴏʀᴀX ɪɴ ʏᴏᴜʀ ɢʀᴏᴜᴘ",
+                        url=f"https://t.me/{app.username}?startgroup=true",
+                        style=enums.ButtonStyle.PRIMARY,
+                    )
+                ],
+                [
+                    self.ikb(
+                        text="𝖲ᴜᴘᴘᴏʀᴛ",
+                        url=config.SUPPORT_CHAT,
+                        style=enums.ButtonStyle.SUCCESS,
+                    ),
+                    self.ikb(
+                        text="𝖣ᴇᴠᴇʟᴏᴘᴇʀ",
+                        url="https://t.me/II_YUTA_II",
+                        style=enums.ButtonStyle.PRIMARY,
+                    ),
+                ],
+            ]
+        )
+
     def start_key(
         self, lang: dict, private: bool = False
     ) -> types.InlineKeyboardMarkup:
@@ -217,14 +250,14 @@ class Inline:
         rows.extend([
             [
                 self.ikb(
-                    text="𝖠ᴅᴅ ᴍᴇ ɪɴ ʏᴏᴜʀ ɢʀᴏᴜᴘ",
+                    text="➕ 𝖠ᴅᴅ 𝖹ᴇʙᴏʀᴀX ɪɴ ʏᴏᴜʀ ɢʀᴏᴜᴘ",
                     url=f"https://t.me/{app.username}?startgroup=true",
                     style=enums.ButtonStyle.PRIMARY,
                 )
             ],
             [
-                self.ikb(text="𝖢ᴏᴍᴍᴀɴᴅs", callback_data="help", style=enums.ButtonStyle.SUCCESS),
-                self.ikb(text="𝖫ᴀɴɢᴜᴀɢᴇ", callback_data="language", style=enums.ButtonStyle.PRIMARY),
+                self.ikb(text="📖 𝖢ᴏᴍᴍᴀɴᴅs", callback_data="help", style=enums.ButtonStyle.SUCCESS),
+                self.ikb(text="🌐 𝖫ᴀɴɢᴜᴀɢᴇ", callback_data="language", style=enums.ButtonStyle.PRIMARY),
             ],
             [
                 self.ikb(text="𝖲ᴜᴘᴘᴏʀᴛ", url=config.SUPPORT_CHAT, style=enums.ButtonStyle.SUCCESS),
