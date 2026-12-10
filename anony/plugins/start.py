@@ -124,18 +124,18 @@ async def _join_request_dm(_, request: types.ChatJoinRequest):
     mention = f'<a href="tg://user?id={user.id}">{display_name}</a>'
 
     caption = (
-        "👑 <b>JOIN REQUEST RECEIVED</b>\\n"
+        "👑 <b>JOIN REQUEST RECEIVED</b>\n"
         "<blockquote>"
-        f"Hey {mention} 👋\\n"
-        f"Your request to join <b>{group_name}</b> has been received.\\n"
+        f"Hey {mention} 👋\n"
+        f"Your request to join <b>{group_name}</b> has been received.\n"
         "The group admins will review it shortly."
-        "</blockquote>\\n"
+        "</blockquote>\n"
         "<blockquote>"
-        f"🎧 <b>MEANWHILE, STREAM MUSIC WITH {html.escape(config.BOT_NAME)}</b>\\n"
-        "♫ Music in voice chats\\n"
-        "⚡ Quick search • smooth playback\\n"
+        f"🎧 <b>MEANWHILE, STREAM MUSIC WITH {html.escape(config.BOT_NAME)}</b>\n"
+        "♫ Music in voice chats\n"
+        "⚡ Quick search • smooth playback\n"
         "📜 Queue • playlists • player controls"
-        "</blockquote>\\n"
+        "</blockquote>\n"
         "<i>Explore the music experience using the buttons below.</i>"
     )
 
