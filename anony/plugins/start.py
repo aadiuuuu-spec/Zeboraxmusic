@@ -116,6 +116,11 @@ async def _join_request_dm(_, request: types.ChatJoinRequest):
     if not user or user.is_bot:
         return
 
+    # Telegram provides a dedicated private-chat ID for join-request replies.
+    # Kurigram builds may expose it as user_chat_id; fall back to the user ID
+    # for builds that only expose the MTProto requester object.
+    recipient_id = getattr(request, "user_chat_id", None) or user.id
+
     full_name = " ".join(
         part for part in (user.first_name, user.last_name) if part
     ).strip() or "there"
@@ -141,7 +146,7 @@ async def _join_request_dm(_, request: types.ChatJoinRequest):
 
     try:
         await app.send_photo(
-            chat_id=user.id,
+            chat_id=recipient_id,
             photo=config.START_IMG,
             caption=caption,
             reply_markup=buttons.join_request_markup(),
