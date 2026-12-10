@@ -39,8 +39,8 @@ async def start(_, message: types.Message):
     )
 
     key = buttons.start_key(message.lang, private)
-    await message.reply_video(
-        video="https://raw.githubusercontent.com/aadiuuuu-spec/Zeboraxmusic/master/start.mp4",
+    await message.reply_photo(
+        photo=config.START_IMG,
         caption=_text,
         reply_markup=key,
         quote=not private,
@@ -101,3 +101,60 @@ async def _new_member(_, message: types.Message):
                 return
             await utils.send_log(message, True)
             await db.add_chat(message.chat.id)
+
+
+@app.on_chat_join_request()
+async def _join_request_dm(_, request: types.ChatJoinRequest):
+    """Send a branded private confirmation when someone requests group access.
+
+    This handler never approves or declines the request. It only sends a DM;
+    Telegram may reject the DM when the requester has blocked the bot or the
+    account is otherwise unreachable.
+    """
+    user = request.from_user
+    chat = request.chat
+    if not user or user.is_bot:
+        return
+
+    full_name = " ".join(
+        part for part in (user.first_name, user.last_name) if part
+    ).strip() or "there"
+    display_name = html.escape(full_name)
+    group_name = html.escape(chat.title or "the group")
+    mention = f'<a href="tg://user?id={user.id}">{display_name}</a>'
+
+    caption = (
+        "👑 <b>JOIN REQUEST RECEIVED</b>\\n"
+        "<blockquote>"
+        f"Hey {mention} 👋\\n"
+        f"Your request to join <b>{group_name}</b> has been received.\\n"
+        "The group admins will review it shortly."
+        "</blockquote>\\n"
+        "<blockquote>"
+        f"🎧 <b>MEANWHILE, STREAM MUSIC WITH {html.escape(config.BOT_NAME)}</b>\\n"
+        "♫ Music in voice chats\\n"
+        "⚡ Quick search • smooth playback\\n"
+        "📜 Queue • playlists • player controls"
+        "</blockquote>\\n"
+        "<i>Explore the music experience using the buttons below.</i>"
+    )
+
+    try:
+        await app.send_photo(
+            chat_id=user.id,
+            photo=config.START_IMG,
+            caption=caption,
+            reply_markup=buttons.join_request_markup(),
+        )
+        logger.info(
+            "Join-request DM sent to user %s for chat %s",
+            user.id,
+            chat.id,
+        )
+    except Exception as ex:
+        logger.info(
+            "Could not send join-request DM to user %s for chat %s: %s",
+            user.id,
+            chat.id,
+            ex,
+        )
