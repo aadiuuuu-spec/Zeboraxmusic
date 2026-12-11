@@ -116,16 +116,12 @@ class TgCall(PyTgCalls):
                 raw_user = str(media.user or "Unknown")
                 raw_user = unescape(re.sub(r"<[^>]*>", "", raw_user)).strip()
                 played_by = escape(raw_user or "Unknown")
-                text = (
-                    "<blockquote>➻ Sᴛᴀʀᴛᴇᴅ Sᴛʀᴇᴀᴍɪɴɢ\n"
-                    f"🎧 Sᴏᴜɴᴅ Ɛɴɢᴀɢᴇᴅ ┊ {escape(str(media.duration or '0:00'))} ◤"
-                    "</blockquote>\n\n"
-                    "<blockquote>"
-                    f'🎶 𝖳ɪᴛʟᴇ : <a href="{url}">{title}</a>\n'
-                    f"✨ 𝖯ʟᴀʏᴇᴅ 𝖡ʏ : {played_by}"
-                    "</blockquote>"
+                text = f'<a href="{url}"><b>{title}</b></a>\nRequested by {played_by}'
+                await db.get_autoplay(chat_id)
+                keyboard = buttons.controls(
+                    chat_id,
+                    playing=await db.playing(chat_id),
                 )
-                keyboard = buttons.controls(chat_id)
                 try:
                     if _thumb:
                         await message.edit_media(
@@ -154,6 +150,10 @@ class TgCall(PyTgCalls):
                             reply_markup=keyboard,
                         )
                     media.message_id = sent.id
+                    try:
+                        await message.delete()
+                    except Exception:
+                        pass
         except FileNotFoundError:
             await message.edit_text(style_error(_lang["error_no_file"].format(config.SUPPORT_CHAT)))
             await self.play_next(chat_id)

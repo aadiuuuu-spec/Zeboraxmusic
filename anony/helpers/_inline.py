@@ -5,7 +5,7 @@
 
 from pyrogram import enums, types
 
-from anony import app, config, lang
+from anony import app, config, db, lang
 from anony.core.lang import lang_codes
 
 
@@ -23,100 +23,64 @@ class Inline:
         status: str = None,
         timer: str = None,
         remove: bool = False,
+        playing: bool = True,
     ) -> types.InlineKeyboardMarkup:
         keyboard = []
         if status:
-            keyboard.append(
-                [self.ikb(text=status, callback_data=f"controls status {chat_id}")]
-            )
+            keyboard.append([self.ikb(text=status, callback_data=f"controls status {chat_id}")])
         elif timer:
-            keyboard.append(
-                [self.ikb(text=timer, callback_data=f"controls status {chat_id}")]
-            )
+            keyboard.append([self.ikb(text=timer, callback_data=f"controls status {chat_id}")])
 
         if not remove:
+            if playing:
+                toggle = self.ikb(
+                    text="II", callback_data=f"controls pause {chat_id}",
+                    style=enums.ButtonStyle.SUCCESS,
+                    icon_custom_emoji_id="5219672809936006424",
+                )
+            else:
+                toggle = self.ikb(
+                    text="▷", callback_data=f"controls resume {chat_id}",
+                    style=enums.ButtonStyle.PRIMARY,
+                    icon_custom_emoji_id="5219943216781995020",
+                )
+
+            autoplay = db.autoplay.get(chat_id, False)
             keyboard.extend([
+                [toggle],
                 [
-                    self.ikb(
-                        text="▷",
-                        callback_data=f"controls resume {chat_id}",
-                        style=enums.ButtonStyle.PRIMARY,
-                        icon_custom_emoji_id="5219943216781995020",
-                    ),
-                    self.ikb(
-                        text="II",
-                        callback_data=f"controls pause {chat_id}",
-                        style=enums.ButtonStyle.SUCCESS,
-                        icon_custom_emoji_id="5219672809936006424",
-                    ),
-                    self.ikb(
-                        text="⥁",
-                        callback_data=f"controls replay {chat_id}",
-                        style=enums.ButtonStyle.PRIMARY,
-                        icon_custom_emoji_id="5222108309795908493",
-                    ),
-                    self.ikb(
-                        text="‣‣I",
-                        callback_data=f"controls skip {chat_id}",
-                        style=enums.ButtonStyle.SUCCESS,
-                        icon_custom_emoji_id="5222148368955877900",
-                    ),
-                    self.ikb(
-                        text="▢",
-                        callback_data=f"controls stop {chat_id}",
-                        style=enums.ButtonStyle.PRIMARY,
-                        icon_custom_emoji_id="5357592447557848986",
-                    ),
+                    self.ikb(text="⥁", callback_data=f"controls replay {chat_id}",
+                             style=enums.ButtonStyle.PRIMARY,
+                             icon_custom_emoji_id="5222108309795908493"),
+                    self.ikb(text="‣‣I", callback_data=f"controls skip {chat_id}",
+                             style=enums.ButtonStyle.SUCCESS,
+                             icon_custom_emoji_id="5222148368955877900"),
+                    self.ikb(text="▢", callback_data=f"controls stop {chat_id}",
+                             style=enums.ButtonStyle.PRIMARY,
+                             icon_custom_emoji_id="5357592447557848986"),
                 ],
                 [
-                    self.ikb(
-                        text="➕ Add Me",
-                        url=f"https://t.me/{app.username}?startgroup=true",
-                        style=enums.ButtonStyle.PRIMARY,
-                    ),
-                    self.ikb(
-                        text="⚡ Autoplay",
-                        callback_data=f"autoplay toggle {chat_id}",
-                        style=enums.ButtonStyle.SUCCESS,
-                    ),
+                    self.ikb(text="➕ Add Me", url=f"https://t.me/{app.username}?startgroup=true",
+                             style=enums.ButtonStyle.PRIMARY),
+                    self.ikb(text=f"⚡ Autoplay: {'On' if autoplay else 'Off'}",
+                             callback_data=f"autoplay toggle {chat_id}",
+                             style=enums.ButtonStyle.SUCCESS),
                 ],
             ])
         return self.ikm(keyboard)
 
-    def help_markup(
-        self, _lang: dict, back: bool = False
-    ) -> types.InlineKeyboardMarkup:
+    def help_markup(self, _lang: dict, back: bool = False) -> types.InlineKeyboardMarkup:
         if back:
-            rows = [
-                [
-                    self.ikb(text="𝖡ᴀᴄᴋ", callback_data="help back", style=enums.ButtonStyle.PRIMARY),
-                    self.ikb(text="𝖢ʟᴏsᴇ", callback_data="help close", style=enums.ButtonStyle.SUCCESS),
-                ]
-            ]
+            rows = [[
+                self.ikb(text="𝖡ᴀᴄᴋ", callback_data="help back", style=enums.ButtonStyle.PRIMARY),
+                self.ikb(text="𝖢ʟᴏsᴇ", callback_data="help close", style=enums.ButtonStyle.SUCCESS),
+            ]]
         else:
-            labels = [
-                "𝖠ᴅᴍɪɴs",
-                "𝖠ᴜᴛʜ",
-                "𝖡ʟᴀᴄᴋʟɪsᴛ",
-                "𝖫ᴀɴɢᴜᴀɢᴇ",
-                "𝖯ɪɴɢ",
-                "𝖯ʟᴀʏ",
-                "𝖰ᴜᴇᴜᴇ",
-                "𝖲ᴛᴀᴛs",
-                "𝖲ᴜᴅᴏᴇʀs",
-            ]
-            cbs = ["admins", "auth", "blist", "lang", "ping", "play", "queue", "stats", "sudo"]
-            styles = [enums.ButtonStyle.PRIMARY, enums.ButtonStyle.SUCCESS]
-            buttons = [
-                self.ikb(
-                    text=label,
-                    callback_data=f"help {cb}",
-                    style=styles[i % 2],
-                )
-                for i, (label, cb) in enumerate(zip(labels, cbs))
-            ]
-            rows = [buttons[i : i + 3] for i in range(0, len(buttons), 3)]
-
+            labels = ["♫ Playback", "⏯ Player Controls", "⚙ Group & Access", "♛ Owner Tools"]
+            rows = [[
+                self.ikb(text=label, callback_data=f"help page{i}",
+                         style=enums.ButtonStyle.PRIMARY if i % 2 == 0 else enums.ButtonStyle.SUCCESS)
+            ] for i, label in enumerate(labels)]
         return self.ikm(rows)
 
     def lang_markup(self, _lang: str) -> types.InlineKeyboardMarkup:

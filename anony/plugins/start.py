@@ -14,7 +14,7 @@ from anony.helpers import buttons, utils
 @lang.language()
 async def _help(_, m: types.Message):
     await m.reply_text(
-        text=m.lang["help_menu"],
+        text=m.lang.get("help_intro", "Choose a section below to see available commands."),
         reply_markup=buttons.help_markup(m.lang),
         quote=True,
     )

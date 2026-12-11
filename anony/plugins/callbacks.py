@@ -2,9 +2,6 @@
 # Licensed under the MIT License.
 # This file is part of AnonXMusic
 
-
-import re
-
 from pyrogram import errors, filters, types
 
 from anony import anon, app, db, lang, queue, tg, yt
@@ -51,16 +48,15 @@ async def _controls(_, query: types.CallbackQuery):
 
     if action == "pause":
         if not await db.playing(chat_id):
-            return await query.answer(
-                query.lang["play_already_paused"], show_alert=True
-            )
+            return await query.answer(query.lang["play_already_paused"], show_alert=True)
         await anon.pause(chat_id)
         if qaction:
             return await query.edit_message_reply_markup(
                 reply_markup=buttons.queue_markup(chat_id, query.lang["paused"], False)
             )
-        status = query.lang["paused"]
-        reply = query.lang["play_paused"].format(user)
+        return await query.edit_message_reply_markup(
+            reply_markup=buttons.controls(chat_id, playing=False)
+        )
 
     elif action == "resume":
         if await db.playing(chat_id):
@@ -70,28 +66,25 @@ async def _controls(_, query: types.CallbackQuery):
             return await query.edit_message_reply_markup(
                 reply_markup=buttons.queue_markup(chat_id, query.lang["playing"], True)
             )
-        reply = query.lang["play_resumed"].format(user)
+        return await query.edit_message_reply_markup(
+            reply_markup=buttons.controls(chat_id, playing=True)
+        )
 
     elif action == "skip":
         await anon.play_next(chat_id)
-        status = query.lang["skipped"]
         reply = query.lang["play_skipped"].format(user)
 
     elif action == "force":
         pos, media = queue.check_item(chat_id, args[3])
         if not media or pos == -1:
             return await query.edit_message_text(query.lang["play_expired"])
-
         m_id = queue.get_current(chat_id).message_id
         queue.force_add(chat_id, media, remove=pos)
         try:
-            await app.delete_messages(
-                chat_id=chat_id, message_ids=[m_id, media.message_id], revoke=True
-            )
+            await app.delete_messages(chat_id=chat_id, message_ids=[m_id, media.message_id], revoke=True)
             media.message_id = None
         except Exception:
             pass
-
         msg = await app.send_message(chat_id=chat_id, text=query.lang["play_next"])
         if not media.file_path:
             media.file_path = await yt.download(media.id, video=media.video)
@@ -102,33 +95,18 @@ async def _controls(_, query: types.CallbackQuery):
         media = queue.get_current(chat_id)
         media.user = user
         await anon.replay(chat_id)
-        status = query.lang["replayed"]
         reply = query.lang["play_replayed"].format(user)
 
     elif action == "stop":
         await anon.stop(chat_id)
-        status = query.lang["stopped"]
         reply = query.lang["play_stopped"].format(user)
 
-    try:
-        if action in ["skip", "replay", "stop"]:
+    if action in ["skip", "replay", "stop"]:
+        try:
             await query.message.reply_text(reply, quote=False)
             await query.message.delete()
-        else:
-            mtext = re.sub(
-                r"\n\n<blockquote>.*?</blockquote>",
-                "",
-                query.message.caption.html or query.message.text.html,
-                flags=re.DOTALL,
-            )
-            keyboard = buttons.controls(
-                chat_id, status=status if action != "resume" else None
-            )
-        await query.edit_message_text(
-            f"{mtext}\n\n<blockquote>{reply}</blockquote>", reply_markup=keyboard
-        )
-    except Exception:
-        pass
+        except Exception:
+            pass
 
 
 @app.on_callback_query(filters.regex(r"^autoplay (enable|disable|toggle) ") & ~app.bl_users)
@@ -143,7 +121,9 @@ async def _autoplay_toggle(_, query: types.CallbackQuery):
     if action == "toggle":
         await query.answer("Autoplay enabled" if enabled else "Autoplay disabled", show_alert=True)
         try:
-            await query.edit_message_reply_markup(reply_markup=buttons.controls(chat_id))
+            await query.edit_message_reply_markup(
+                reply_markup=buttons.controls(chat_id, playing=await db.playing(chat_id))
+            )
         except Exception:
             pass
         return
@@ -158,26 +138,40 @@ async def _autoplay_toggle(_, query: types.CallbackQuery):
     )
 
 
+_HELP_PAGE_FALLBACKS = [
+    "<u><b>PLAYBACK</b></u>\\n\\n<blockquote>/play [song, URL or reply to audio] — Play audio.\\n/playforce — Force playback.\\n/vplay [query or URL] — Play video.\\n/vplayforce — Force video playback.\\n-f — Force playback.\\n-v — Enable video mode.\\n/autoplay [on|off] — Toggle related-track autoplay.\\n/loop [count|off] — Repeat the current track.</blockquote>",
+    "<u><b>PLAYER CONTROLS</b></u>\\n\\n<blockquote>/pause — Pause playback.\\n/resume — Resume playback.\\n/skip or /next — Skip the current track.\\n/stop or /end — Stop playback.\\n/seek [seconds] — Seek forward.\\n/seekback [seconds] — Seek backward.\\n/queue or /playing — Show the queue.\\n/shuffle — Shuffle upcoming tracks.\\n/clearqueue or /clearq — Clear upcoming tracks.</blockquote>",
+    "<u><b>GROUP & ACCESS</b></u>\\n\\n<blockquote>/auth — Authorize a user.\\n/unauth — Remove authorization.\\n/authlist — List authorized users.\\n/admincache or /reload — Refresh admin cache.\\n/lang or /language — Change chat language.\\n/playmode or /settings — Open group settings.\\n/blacklist [chat/user] — Blacklist a chat or user.\\n/unblacklist or /whitelist [chat/user] — Remove from blacklist.\\n/help — Open this menu.\\n/start — Start the bot.</blockquote>",
+    "<u><b>OWNER & BROADCAST</b></u>\\n\\n<blockquote>/ac — Count active voice chats.\\n/activevc — List active voice chats.\\n/broadcast — Broadcast a replied-to message.\\n-nochat — Exclude groups.  -user — Include users.  -copy — Copy instead of forward.\\n/eval or /exec — Run code.\\n/logs — Send logs.  /logger [on|off] — Toggle logging.  /restart — Restart bot.\\n/stats — Show bot stats.  /alive or /ping — Check status.\\n/addsudo — Add sudo user.  /delsudo or /rmsudo — Remove sudo user.\\n/listsudo or /sudolist — List sudo users.\\n/banall — Owner-only group cleanup.  /sbanall — Stop it.\\n/t — Add a message-deletion target.  /r — Release a target.  /targets — List targets.</blockquote>"
+]
+
 @app.on_callback_query(filters.regex("help") & ~app.bl_users)
 @lang.language()
 async def _help(_, query: types.CallbackQuery):
     data = query.data.split()
     if len(data) == 1:
         return await query.answer(url=f"https://t.me/{app.username}?start=help")
-
     if data[1] == "back":
         return await query.edit_message_text(
-            text=query.lang["help_menu"], reply_markup=buttons.help_markup(query.lang)
+            text=query.lang.get("help_intro", "Choose a section below to see available commands."),
+            reply_markup=buttons.help_markup(query.lang),
         )
-    elif data[1] == "close":
+    if data[1] == "close":
         try:
             await query.message.delete()
             return await query.message.reply_to_message.delete()
         except Exception:
             return
-
+    if len(data) != 2 or not data[1].startswith("page"):
+        return await query.answer()
+    try:
+        page = int(data[1][4:])
+    except ValueError:
+        return await query.answer()
+    if page < 0 or page >= len(_HELP_PAGE_FALLBACKS):
+        return await query.answer()
     await query.edit_message_text(
-        text=query.lang[f"help_{data[1]}"],
+        text=query.lang.get(f"help_page_{page}", _HELP_PAGE_FALLBACKS[page]),
         reply_markup=buttons.help_markup(query.lang, True),
     )
 
