@@ -76,7 +76,7 @@ class Inline:
                 self.ikb(text="𝖢ʟᴏsᴇ", callback_data="help close", style=enums.ButtonStyle.SUCCESS),
             ]]
         else:
-            labels = ["♫ Playback", "⏯ Player Controls", "⚙ Group & Access", "♛ Owner Tools"]
+            labels = ["Playback", "Group Settings", "Tools", "Owner / Sudo"]
             rows = [[
                 self.ikb(text=label, callback_data=f"help page{i}",
                          style=enums.ButtonStyle.PRIMARY if i % 2 == 0 else enums.ButtonStyle.SUCCESS)
